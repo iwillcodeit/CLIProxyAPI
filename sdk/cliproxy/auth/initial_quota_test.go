@@ -451,7 +451,12 @@ func TestInitialQuotaExecutionRetryRoundsUseFailover(t *testing.T) {
 				_, err = manager.ExecuteStream(context.Background(), []string{"claude"}, req, opts)
 			}
 			ids := executor.ids(kind)
-			if err == nil || fmt.Sprint(ids) != "[b a a b]" {
+			want := "[b a a b]"
+			if kind == "count" {
+				// Token counts bypass session affinity upstream, so they keep the configured strategy.
+				want = "[a b a b]"
+			}
+			if err == nil || fmt.Sprint(ids) != want {
 				t.Fatalf("retry rounds=%v error=%v; want quota first, configured failover thereafter", ids, err)
 			}
 		})

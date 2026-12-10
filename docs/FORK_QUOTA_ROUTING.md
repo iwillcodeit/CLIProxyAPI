@@ -14,8 +14,8 @@ bindings use the highest eligible credential priority as before. Explicit sessio
 parent/fork and LCP matches remain authoritative, including across routing reloads.
 Unavailable bindings and execution retries retain the configured failover strategy.
 With subagent inheritance disabled, new child bindings are quota-ranked independently.
-No-session requests, API keys, custom upstreams and non-Claude credentials retain
-the configured strategy. A mixed candidate set also falls back to that strategy.
+No-session requests, token-count requests (which bypass session affinity), API keys,
+custom upstreams and non-Claude credentials retain the configured strategy. A mixed candidate set also falls back to that strategy.
 
 ## Observations
 

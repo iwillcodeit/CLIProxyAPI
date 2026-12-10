@@ -38,6 +38,7 @@ func (s *SessionAffinitySelector) shareAffinityFrom(old *SessionAffinitySelector
 		s.cache, s.matcher, s.affinityRefs = old.cache, old.matcher, old.affinityRefs
 		s.cache.mu.Lock()
 		s.cache.ttl = ttl
+		s.cache.protectModel = s.isPerModelRebindNever
 		s.cache.mu.Unlock()
 		s.matcher.SetTTL(ttl)
 		return

@@ -17,6 +17,7 @@ type MerklePrefixState struct {
 	MinPrefixLength   int       `json:"min_prefix_length"`
 	IsFork            bool      `json:"is_fork,omitempty"`
 	IsCompaction      bool      `json:"is_compaction,omitempty"`
+	CrossAccount      bool      `json:"cross_account,omitempty"`
 	NodeKind          string    `json:"node_kind,omitempty"`
 	EnvironmentDigest string    `json:"environment_digest,omitempty"`
 	Fingerprints      []string  `json:"fingerprints"`
@@ -38,7 +39,7 @@ func (m *MerklePrefixMatcher) Snapshot() []MerklePrefixState {
 		result = append(result, MerklePrefixState{
 			Namespace: g.namespace, AuthID: g.authID, SessionID: g.sessionID,
 			ParentSessionID: g.parentSessionID, MinPrefixLength: g.minPrefixLength,
-			IsFork: g.isFork, IsCompaction: g.isCompaction, NodeKind: g.nodeKind,
+			IsFork: g.isFork, IsCompaction: g.isCompaction, CrossAccount: g.crossAccount, NodeKind: g.nodeKind,
 			EnvironmentDigest: g.environmentDigest,
 			Fingerprints:      append([]string(nil), g.fingerprints...),
 			TailFingerprints:  append([]string(nil), g.tailFingerprints...), ExpiresAt: g.expiresAt,
@@ -53,6 +54,7 @@ func (m *MerklePrefixMatcher) Restore(groups []MerklePrefixState, acceptAuth fun
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.groups = make(map[string]*lcpNamespace)
+	m.sessionGroups = make(map[string]map[*lcpGroup]struct{})
 	m.lru = list.New()
 	m.lruElements = make(map[*lcpGroup]*list.Element)
 	m.groupCount, m.prefixCount = 0, 0
@@ -74,7 +76,7 @@ func (m *MerklePrefixMatcher) Restore(groups []MerklePrefixState, acceptAuth fun
 		m.addGroupLocked(&lcpGroup{
 			key: key, namespace: g.Namespace, authID: g.AuthID, sessionID: g.SessionID,
 			parentSessionID: g.ParentSessionID, minPrefixLength: g.MinPrefixLength,
-			isFork: g.IsFork, isCompaction: g.IsCompaction, nodeKind: g.NodeKind,
+			isFork: g.IsFork, isCompaction: g.IsCompaction, crossAccount: g.CrossAccount, nodeKind: g.NodeKind,
 			environmentDigest: g.EnvironmentDigest,
 			fingerprints:      append([]string(nil), g.Fingerprints...),
 			tailFingerprints:  append([]string(nil), g.TailFingerprints...), expiresAt: g.ExpiresAt,
