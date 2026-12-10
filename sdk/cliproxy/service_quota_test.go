@@ -112,6 +112,31 @@ func TestQuotaPollerHourlySuccessFailureAndStaleResult(t *testing.T) {
 	p.stop()
 }
 
+func TestQuotaPollerSuccessfulReadCrossingResetSchedulesCatchup(t *testing.T) {
+	p, cfg, policy, auths := quotaPollTestSetup(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	start := time.Date(2026, 10, 27, 12, 0, 0, 0, time.UTC)
+	reset := start.Add(20 * time.Second).Format(time.RFC3339)
+	body := []byte(`{"five_hour":{"utilization":0,"resets_at":null},"seven_day":{"utilization":10,"resets_at":"` + reset + `"}}`)
+	p.fetch = func(context.Context, *config.Config, *coreauth.Auth) ([]byte, error) { return body, nil }
+	p.scan(ctx, cfg, policy, auths[:1], start)
+	// The pre-reset snapshot arrives after reset+5s, past both reset checkpoints.
+	finished := start.Add(30 * time.Second)
+	if !p.complete(<-p.results, finished) {
+		t.Fatal("read rejected")
+	}
+	if next := p.accounts[auths[0].ID].next; !next.Equal(finished) {
+		t.Fatalf("next poll = %v, want immediate catch-up at %v", next, finished)
+	}
+	p.scan(ctx, cfg, policy, auths[:1], finished)
+	if len(p.active) != 1 {
+		t.Fatal("crossed reset did not trigger a catch-up read")
+	}
+	p.complete(<-p.results, finished)
+	p.stop()
+}
+
 func TestQuotaPollerRechecksInactiveAccountsAfterPrimingSlotFrees(t *testing.T) {
 	p, cfg, policy, auths := quotaPollTestSetup(t)
 	now := time.Date(2026, 10, 27, 12, 0, 0, 0, time.UTC)

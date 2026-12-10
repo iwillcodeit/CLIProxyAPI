@@ -128,12 +128,19 @@ func (p *quotaPoller) complete(result quotaPollResult, now time.Time) bool {
 		}
 		err = state.policy.Observe(state.auth, result.body, result.started)
 	}
-	state.next = state.policy.NextPoll(state.auth, now, err == nil)
 	if err != nil {
+		state.next = state.policy.NextPoll(state.auth, now, false)
 		// Do not log response bodies, token-bearing errors or credential metadata.
 		log.WithField("auth_id", state.auth.ID).Debug("Claude quota read unavailable; retaining fallback routing")
+		return false
 	}
-	return err == nil
+	// Schedule from the read's start so a reset crossed while it was in flight
+	// still gets its checkpoint; one already due runs at the next scan.
+	state.next = state.policy.NextPoll(state.auth, result.started, true)
+	if state.next.Before(now) {
+		state.next = now
+	}
+	return true
 }
 
 func (p *quotaPoller) stop() {
