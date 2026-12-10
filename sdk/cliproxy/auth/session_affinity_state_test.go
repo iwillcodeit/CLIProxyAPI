@@ -114,6 +114,26 @@ func TestSessionAffinityStateRestoresGuardianLineage(t *testing.T) {
 	}
 }
 
+func TestSessionAffinityStateRestoresCallerScopeAndCrossAccount(t *testing.T) {
+	m, selector := affinityStateManager(t)
+	key := sessionAffinityCacheKey("claude", "parent", "m1", "caller-1")
+	selector.cache.setSessionAliasesPreserveForeignOwnersIfEpoch("a", "claude", "parent", key, true,
+		[]string{key}, map[string]string{key: "parent"}, nil, 0, []string{"parent"}, "caller-1")
+	path := filepath.Join(t.TempDir(), "state")
+	if err := m.SaveSessionAffinity(path); err != nil {
+		t.Fatal(err)
+	}
+	restarted, restored := affinityStateManager(t)
+	if err := restarted.RestoreSessionAffinity(path); err != nil {
+		t.Fatal(err)
+	}
+	providers := map[string]struct{}{"claude": {}}
+	_, _, authID, _, crossAccount, ok := restored.cache.latestSessionBindingWithProvider("parent", providers, "caller-1")
+	if !ok || authID != "a" || !crossAccount {
+		t.Fatalf("restored scoped binding = %q cross=%v ok=%v, want a/true/true", authID, crossAccount, ok)
+	}
+}
+
 func TestSessionAffinityStateRejectsUnsafeFilesWithoutChangingMemory(t *testing.T) {
 	for _, scenario := range []string{"corrupt", "version", "permissions", "symlink", "oversized"} {
 		t.Run(scenario, func(t *testing.T) {
