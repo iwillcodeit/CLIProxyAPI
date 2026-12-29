@@ -16,7 +16,7 @@ env:
 jobs:
   prepare-release:
     if: github.repository == 'router-for-me/CLIProxyAPI'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v6
         with:
@@ -107,13 +107,13 @@ jobs:
             asset_arch: amd64
             archive_format: tar.gz
           - target: darwin-arm64
-            runner: macos-15
+            runner: blacksmith-6vcpu-macos-15
             goos: darwin
             goarch: arm64
             asset_arch: aarch64
             archive_format: tar.gz
           - target: windows-amd64
-            runner: windows-latest
+            runner: blacksmith-2vcpu-windows-2025
             goos: windows
             goarch: amd64
             asset_arch: amd64
@@ -242,12 +242,12 @@ jobs:
       matrix:
         include:
           - target: linux-amd64
-            runner: ubuntu-latest
+            runner: blacksmith-2vcpu-ubuntu-2404
             goarch: amd64
             asset_arch: amd64
             manylinux_image: quay.io/pypa/manylinux2014_x86_64
           - target: linux-arm64
-            runner: ubuntu-24.04-arm
+            runner: blacksmith-2vcpu-ubuntu-2404-arm
             goarch: arm64
             asset_arch: aarch64
             manylinux_image: quay.io/pypa/manylinux2014_aarch64
@@ -372,7 +372,7 @@ jobs:
   build-linux-no-plugin:
     name: build linux-${{ matrix.goarch }} no-plugin
     needs: prepare-release
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     strategy:
       fail-fast: false
       matrix:
@@ -491,7 +491,7 @@ jobs:
   build-freebsd:
     name: build ${{ matrix.target }}
     needs: prepare-release
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     env:
       TARGET: ${{ matrix.target }}
       TARGET_GOARCH: ${{ matrix.goarch }}
@@ -690,7 +690,7 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" "$tmp_dir/checksums.txt" --clobber
 
   publish-checksums:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     if: always() && github.repository == 'router-for-me/CLIProxyAPI'
     needs:
       - build-hosted
